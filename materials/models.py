@@ -1,3 +1,46 @@
+"""Модели приложения materials для управления курсами и уроками."""
+
 from django.db import models
 
-# Create your models here.
+
+class Course(models.Model):
+    """Модель учебного курса."""
+
+    title = models.CharField(max_length=150, verbose_name="Название")
+    preview = models.ImageField(upload_to="materials/courses/", blank=True, null=True, verbose_name="Превью")
+    description = models.TextField(blank=True, null=True, verbose_name="Описание")
+
+    class Meta:
+        """Метаданные модели курса."""
+
+        verbose_name = "Курс"
+        verbose_name_plural = "Курсы"
+
+    def __str__(self) -> str:
+        """Возвращает строковое представление курса (его название)."""
+        return self.title
+
+
+class Lesson(models.Model):
+    """Модель учебного урока, привязанного к конкретному курсу."""
+
+    title = models.CharField(max_length=150, verbose_name="Название")
+    description = models.TextField(blank=True, null=True, verbose_name="Описание")
+    preview = models.ImageField(upload_to="materials/lessons/", blank=True, null=True, verbose_name="Превью")
+    video_url = models.URLField(blank=True, null=True, verbose_name="Ссылка на видео")
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name="lessons",
+        verbose_name="Курс",
+    )
+
+    class Meta:
+        """Метаданные модели урока."""
+
+        verbose_name = "Урок"
+        verbose_name_plural = "Уроки"
+
+    def __str__(self) -> str:
+        """Возвращает строковое представление урока (его название)."""
+        return self.title
