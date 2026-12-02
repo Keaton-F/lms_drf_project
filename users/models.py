@@ -1,9 +1,11 @@
-"""Модели приложения users для управления пользователями системы."""
+"""Модели приложения users для управления пользователями и их платежами."""
 
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+
+from materials.models import Course, Lesson
 
 
 class User(AbstractUser):
@@ -28,3 +30,56 @@ class User(AbstractUser):
     def __str__(self) -> str:
         """Возвращает строковое представление пользователя (его email)."""
         return self.email
+
+
+class Payment(models.Model):
+    """Модель платежа пользователя за курс или отдельный урок."""
+
+    PAYMENT_CASH = "cash"
+    PAYMENT_TRANSFER = "transfer"
+
+    PAYMENT_METHOD_CHOICES: ClassVar[list[tuple[str, str]]] = [
+        (PAYMENT_CASH, "Наличные"),
+        (PAYMENT_TRANSFER, "Перевод на счет"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="payments",
+        verbose_name="Пользователь",
+    )
+    payment_date = models.DateTimeField(auto_now_add=True, verbose_name="Дата оплаты")
+    paid_course = models.ForeignKey(
+        Course,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="payments",
+        verbose_name="Оплаченный курс",
+    )
+    paid_lesson = models.ForeignKey(
+        Lesson,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="payments",
+        verbose_name="Оплаченный урок",
+    )
+    amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Сумма оплаты")
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        verbose_name="Способ оплаты",
+    )
+
+    class Meta:
+        """Метаданные модели платежа."""
+
+        verbose_name = "Платеж"
+        verbose_name_plural = "Платежи"
+        ordering = ["-payment_date"]
+
+    def __str__(self) -> str:
+        """Возвращает строковое представление платежа."""
+        return f"Платеж {self.user} на сумму {self.amount} ({self.get_payment_method_display()})"
