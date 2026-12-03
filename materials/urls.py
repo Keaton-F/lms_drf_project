@@ -11,6 +11,7 @@ from materials.views import (
     LessonListAPIView,
     LessonRetrieveAPIView,
     LessonUpdateAPIView,
+    SubscriptionAPIView,
 )
 
 app_name = MaterialsConfig.name
@@ -24,4 +25,5 @@ urlpatterns = [
     path("lessons/<int:pk>/", LessonRetrieveAPIView.as_view(), name="lesson-get"),
     path("lessons/update/<int:pk>/", LessonUpdateAPIView.as_view(), name="lesson-update"),
     path("lessons/delete/<int:pk>/", LessonDestroyAPIView.as_view(), name="lesson-delete"),
+    path("subscriptions/", SubscriptionAPIView.as_view(), name="subscription-toggle"),
 ] + router.urls

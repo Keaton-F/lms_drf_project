@@ -1,4 +1,4 @@
-"""Модели приложения materials для управления курсами и уроками."""
+"""Модели приложения materials для управления курсами, уроками и подписками."""
 
 from django.conf import settings
 from django.db import models
@@ -61,3 +61,31 @@ class Lesson(models.Model):
     def __str__(self) -> str:
         """Возвращает строковое представление урока (его название)."""
         return self.title
+
+
+class Subscription(models.Model):
+    """Модель подписки пользователя на обновления курса."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="subscriptions",
+        verbose_name="Пользователь",
+    )
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name="subscriptions",
+        verbose_name="Курс",
+    )
+
+    class Meta:
+        """Метаданные модели подписки."""
+
+        verbose_name = "Подписка"
+        verbose_name_plural = "Подписки"
+        constraints = [models.UniqueConstraint(fields=["user", "course"], name="unique_user_course_subscription")]
+
+    def __str__(self) -> str:
+        """Возвращает строковое представление подписки."""
+        return f"Подписка {self.user} на {self.course}"

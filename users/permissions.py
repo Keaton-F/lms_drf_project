@@ -14,6 +14,10 @@ class IsModer(permissions.BasePermission):
         """Возвращает True, если пользователь входит в группу moderators."""
         return bool(request.user and request.user.groups.filter(name="moderators").exists())
 
+    def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
+        """Проверяет на уровне объекта, входит ли пользователь в группу moderators."""
+        return self.has_permission(request, view)
+
 
 class IsOwner(permissions.BasePermission):
     """Проверяет, является ли текущий пользователь владельцем объекта."""
