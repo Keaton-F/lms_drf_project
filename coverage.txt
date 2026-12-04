@@ -3,19 +3,20 @@
 materials\__init__.py          0      0   100%
 materials\admin.py             0      0   100%
 materials\apps.py              3      0   100%
-materials\models.py           33      3    91%   29, 61, 90
+materials\models.py           33      3    91%   30, 63, 91
 materials\paginators.py        5      0   100%
-materials\serializers.py      22      1    95%   40
+materials\serializers.py      22      1    95%   42
 materials\urls.py              8      0   100%
 materials\validators.py       14      0   100%
-materials\views.py            76      2    97%   30, 72
+materials\views.py            81      3    96%   33, 77, 131
 users\__init__.py              0      0   100%
 users\admin.py                 0      0   100%
 users\apps.py                  3      0   100%
-users\models.py               33      2    94%   32, 85
+users\models.py               36      2    94%   32, 105
 users\permissions.py          15      0   100%
 users\serializers.py          31      1    97%   46
+users\services.py             29     20    31%   14-18, 23-31, 36-44, 49-57
 users\urls.py                  7      0   100%
-users\views.py                32      0   100%
+users\views.py                64      1    98%   127
 --------------------------------------------------------
-TOTAL                        282      9    97%
+TOTAL                        351     31    91%

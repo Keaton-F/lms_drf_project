@@ -1,5 +1,8 @@
 """Автотесты для приложения users (регистрация, профили пользователей и платежи)."""
 
+from typing import Any
+from unittest.mock import patch
+
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -72,3 +75,31 @@ class UserAndPaymentTestCase(APITestCase):
         response = self.client.get(url, {"payment_method": "cash"})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
+
+    @patch("users.views.create_stripe_session", return_value=("cs_test_123", "https://stripe.com"))
+    @patch("users.views.create_stripe_price", return_value="price_test_123")
+    @patch("users.views.create_stripe_product", return_value="prod_test_123")
+    @patch(
+        "users.views.retrieve_stripe_session",
+        return_value={"session_id": "cs_test_123", "status": "complete", "payment_status": "paid"},
+    )
+    def test_stripe_payment_create_and_status(
+        self,
+        mock_retrieve: Any,
+        mock_product: Any,
+        mock_price: Any,
+        mock_session: Any,
+    ) -> None:
+        """Проверяет создание платежа через Stripe и синхронизацию статуса сессии."""
+        self.client.force_authenticate(user=self.user1)
+        create_url = reverse("users:payment-create")
+        data = {"paid_course": self.course.pk, "amount": "5000.00", "payment_method": Payment.PAYMENT_TRANSFER}
+        res = self.client.post(create_url, data, format="json")
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data["session_id"], "cs_test_123")
+        self.assertEqual(res.data["payment_link"], "https://stripe.com")
+
+        status_url = reverse("users:payment-status", args=[res.data["id"]])
+        status_res = self.client.get(status_url)
+        self.assertEqual(status_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(status_res.data["payment_status"], "paid")

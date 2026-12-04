@@ -4,7 +4,8 @@ from typing import Any
 
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, status, viewsets
+from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
+from rest_framework import generics, serializers, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -108,6 +109,21 @@ class SubscriptionAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Управление подпиской на курс",
+        description="Добавляет подписку текущего пользователя на курс при ее отсутствии или удаляет при наличии.",
+        request=inline_serializer(
+            name="SubscriptionRequest",
+            fields={"course_id": serializers.IntegerField(help_text="ID курса для подписки/отписки")},
+        ),
+        responses={
+            200: inline_serializer(
+                name="SubscriptionResponse",
+                fields={"message": serializers.CharField()},
+            ),
+            404: OpenApiResponse(description="Курс с указанным ID не найден"),
+        },
+    )
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Добавляет подписку при ее отсутствии или удаляет при наличии."""
         user = request.user
