@@ -1,9 +1,11 @@
 """Контроллеры приложения materials (ViewSet для курсов, Generics для уроков и APIView для подписок)."""
 
+from datetime import timedelta
 from typing import Any
 
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.permissions import IsAuthenticated
@@ -15,6 +17,7 @@ from rest_framework.views import APIView
 from materials.models import Course, Lesson, Subscription
 from materials.paginators import MaterialsPagination
 from materials.serializers import CourseSerializer, LessonSerializer
+from materials.tasks import send_course_update_email
 from users.models import User
 from users.permissions import IsModer, IsOwner
 
@@ -38,6 +41,15 @@ class CourseViewSet(viewsets.ModelViewSet[Course]):
     def perform_create(self, serializer: BaseSerializer[Course]) -> None:
         """Привязывает создаваемый курс к текущему авторизованному пользователю."""
         serializer.save(owner=self.request.user)
+
+    def perform_update(self, serializer: BaseSerializer[Course]) -> None:
+        """Обновляет курс и запускает рассылку, если курс не обновлялся более 4 часов."""
+        instance: Course = self.get_object()
+        old_updated_at = instance.updated_at
+        updated_course = serializer.save()
+
+        if timezone.now() - old_updated_at > timedelta(hours=4):
+            send_course_update_email.delay(updated_course.pk)
 
     def get_permissions(self) -> list[Any]:
         """Настраивает права доступа в зависимости от выполняемого действия (action)."""
@@ -94,6 +106,16 @@ class LessonUpdateAPIView(generics.UpdateAPIView[Lesson]):
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated, IsModer | IsOwner]
+
+    def perform_update(self, serializer: BaseSerializer[Lesson]) -> None:
+        """Обновляет урок и отправляет уведомление подписчикам курса, если курс не обновлялся более 4 часов."""
+        updated_lesson = serializer.save()
+        course = updated_lesson.course
+        old_updated_at = course.updated_at
+        course.save(update_fields=["updated_at"])
+
+        if timezone.now() - old_updated_at > timedelta(hours=4):
+            send_course_update_email.delay(course.pk)
 
 
 class LessonDestroyAPIView(generics.DestroyAPIView[Lesson]):

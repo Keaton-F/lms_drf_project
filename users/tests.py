@@ -103,3 +103,25 @@ class UserAndPaymentTestCase(APITestCase):
         status_res = self.client.get(status_url)
         self.assertEqual(status_res.status_code, status.HTTP_200_OK)
         self.assertEqual(status_res.data["payment_status"], "paid")
+
+    def test_deactivate_inactive_users_task(self) -> None:
+        """Проверяет блокировку пользователей, не заходивших более 30 дней."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from users.tasks import deactivate_inactive_users
+
+        self.user1.last_login = timezone.now() - timedelta(days=35)
+        self.user1.save(update_fields=["last_login"])
+
+        self.user2.last_login = timezone.now() - timedelta(days=5)
+        self.user2.save(update_fields=["last_login"])
+
+        deactivated_count = deactivate_inactive_users()
+        self.assertEqual(deactivated_count, 1)
+
+        self.user1.refresh_from_db()
+        self.user2.refresh_from_db()
+        self.assertFalse(self.user1.is_active)
+        self.assertTrue(self.user2.is_active)

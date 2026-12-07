@@ -1,5 +1,8 @@
 """Автотесты для приложения materials (уроки, курсы, подписки, валидация, пагинация и права доступа)."""
 
+from typing import Any
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group
 from django.urls import reverse
 from rest_framework import status
@@ -196,3 +199,22 @@ class LessonAndSubscriptionTestCase(APITestCase):
         self.client.force_authenticate(user=None)
         self.client.force_authenticate(user=self.owner)
         self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_204_NO_CONTENT)
+
+    @patch("materials.views.send_course_update_email.delay")
+    def test_course_update_sends_email_after_4_hours(self, mock_delay: Any) -> None:
+        """Проверяет запуск задачи рассылки только если курс не обновлялся более 4 часов."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self.client.force_authenticate(user=self.owner)
+        detail_url = reverse("materials:courses-detail", args=[self.course.pk])
+
+        # Курс только что создан (< 4 часов) — рассылка не запускается
+        self.client.patch(detail_url, {"title": "Быстрое обновление"}, format="json")
+        mock_delay.assert_not_called()
+
+        # Сдвигаем updated_at на 5 часов назад (> 4 часов) — рассылка запускается
+        Course.objects.filter(pk=self.course.pk).update(updated_at=timezone.now() - timedelta(hours=5))
+        self.client.patch(detail_url, {"title": "Обновление через 5 часов"}, format="json")
+        mock_delay.assert_called_once_with(self.course.pk)
